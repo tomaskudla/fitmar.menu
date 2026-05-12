@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitMar — Editor prototypu</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #FAFAF7;
+  --surface: #FFFFFF;
+  --surface-2: #F5F2EC;
+  --text: #1B1A20;
+  --text-2: #5F5C56;
+  --text-3: #95918A;
+  --border: #E8E3D7;
+  --accent: #dd6e42;
+  --accent-dark: #B85529;
+  --accent-red: #DC2F2F;
+  --accent-red-bg: #FCEBEB;
+  --shadow: 0 1px 2px rgba(0,0,0,0.03), 0 4px 16px rgba(0,0,0,0.04);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.06);
+  --cat-best-bg: #FBEEE6;
+  --cat-kremy-bg: #E1F0E8;
+  --cat-snidane-bg: #FAEDD7;
+  --cat-medy-bg: #FBE5EC;
+  --cat-mlsani-bg: #E9E7F5;
+  --cat-darky-bg: #E5EDD7;
+  --cat-best: #dd6e42;
+  --cat-kremy: #2D7A5F;
+  --cat-snidane: #B5751B;
+  --cat-medy: #A33356;
+  --cat-mlsani: #4D44A3;
+  --cat-darky: #2A5008;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); font-family: 'Manrope', -apple-system, system-ui, sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+
+.editor-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+.editor-bar .label { font-size: 13px; color: var(--text-2); font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.editor-bar .label i { color: var(--accent); font-size: 16px; }
+.editor-bar .label b { color: var(--text); }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 9px; }
+.toggle button { padding: 7px 16px; font-size: 13px; border: none; background: transparent; border-radius: 6px; cursor: pointer; color: var(--text-2); font-family: inherit; font-weight: 600; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+.toggle button.active { background: var(--text); color: var(--surface); }
+.btn { padding: 8px 14px; font-size: 13px; font-family: inherit; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 7px; }
+.btn:hover { background: var(--surface-2); border-color: var(--text-3); }
+.btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.btn.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+.btn.icon-only { padding: 8px 10px; }
+
+/* === EDITABLE FIELDS — VISIBLE indicators when edit mode is ON === */
+body.edit-mode [contenteditable="true"] {
+  outline: 1px dashed var(--accent);
+  outline-offset: 2px;
+  background: rgba(221, 110, 66, 0.04);
+  border-radius: 3px;
+  transition: all 0.12s;
+  cursor: text;
+  position: relative;
+}
+body.edit-mode [contenteditable="true"]:hover {
+  outline: 2px solid var(--accent);
+  background: rgba(221, 110, 66, 0.12);
+}
+body.edit-mode [contenteditable="true"]:focus {
+  outline: 2px solid var(--accent);
+  background: white;
+  box-shadow: 0 0 0 4px rgba(221, 110, 66, 0.2);
+}
+/* Preview mode = no editing indicators visible, but still editable */
+[contenteditable="true"] { outline: none; cursor: text; transition: all 0.12s; }
+[contenteditable="true"]:focus { outline: 2px solid var(--accent); border-radius: 3px; background: rgba(221, 110, 66, 0.08); }
+.editable-row { position: relative; display: flex; align-items: center; gap: 6px; }
+.row-action { opacity: 0; transition: opacity 0.12s; font-size: 13px; color: var(--text-3); cursor: pointer; padding: 2px 5px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); flex-shrink: 0; }
+.editable-row:hover .row-action { opacity: 1; }
+.row-action:hover { color: var(--accent-red); border-color: var(--accent-red); }
+.add-btn-inline { font-size: 12px; padding: 5px 10px; background: transparent; border: 1px dashed var(--text-3); color: var(--text-3); border-radius: 6px; cursor: pointer; font-family: inherit; font-weight: 500; margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; transition: all 0.12s; }
+.add-btn-inline:hover { color: var(--accent); border-color: var(--accent); border-style: solid; }
+
+.shop-frame { background: var(--surface); }
+.announce { background: var(--accent); color: white; text-align: center; padding: 12px 24px; font-size: 14px; font-weight: 700; position: relative; }
+.announce .close { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: white; cursor: pointer; opacity: 0.85; padding: 4px; }
+.announce .close:hover { opacity: 1; }
+.announce .close i { font-size: 18px; }
+
+.topbar { padding: 18px 32px; display: flex; align-items: center; gap: 24px; }
+.brand-logo { font-size: 30px; font-weight: 800; letter-spacing: -1px; color: var(--text); flex-shrink: 0; }
+.brand-logo .dot { color: var(--accent); }
+.search-pill { flex: 1; background: white; border: 2px solid var(--accent); border-radius: 999px; padding: 13px 22px; font-size: 14px; color: var(--text-3); display: flex; align-items: center; gap: 12px; font-weight: 500; max-width: 700px; }
+.search-pill i { font-size: 18px; color: var(--text); }
+.contact-info { font-size: 14px; line-height: 1.3; flex-shrink: 0; }
+.contact-info .phone { color: var(--accent); font-weight: 700; font-size: 17px; letter-spacing: -0.2px; }
+.contact-info .hours { color: var(--text-2); font-size: 12px; }
+.right-icons { display: flex; gap: 18px; align-items: center; color: var(--text); flex-shrink: 0; }
+.flag-cz { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(to bottom, #fff 0%, #fff 33%, #ed1c24 33%, #ed1c24 66%, #11457e 66%, #11457e 100%); border: 1px solid var(--border); cursor: pointer; flex-shrink: 0; }
+.right-icons i { font-size: 22px; cursor: pointer; }
+.cart-icon { position: relative; }
+.cart-icon::after { content: '2'; position: absolute; top: -6px; right: -7px; background: var(--accent); color: white; font-size: 10px; padding: 2px 6px; border-radius: 8px; font-weight: 700; line-height: 1.3; }
+
+.divider { border-top: 1px solid var(--border); }
+.nav-row { padding: 0 32px; display: flex; align-items: stretch; gap: 6px; }
+.nav-item { padding: 18px 18px; font-size: 16px; cursor: pointer; display: flex; align-items: center; gap: 6px; border-bottom: 2px solid transparent; transition: all 0.15s; color: var(--text); white-space: nowrap; font-family: inherit; font-weight: 500; letter-spacing: -0.2px; }
+.nav-item:hover { color: var(--accent); }
+.nav-item.active { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
+.nav-item.pinned { margin-left: auto; color: var(--accent-red); font-weight: 700; }
+.nav-item.pinned.active { border-bottom-color: var(--accent-red); }
+.badge-new { font-size: 10px; padding: 2px 7px; border-radius: 4px; background: var(--cat-medy-bg); color: var(--cat-medy); font-weight: 700; letter-spacing: 0.2px; margin-left: 2px; }
+.icon-pick { color: var(--text-3); cursor: pointer; font-size: 16px; opacity: 0; transition: opacity 0.12s; }
+.nav-item:hover .icon-pick { opacity: 0.6; }
+.nav-item .icon-pick:hover { opacity: 1; color: var(--accent); }
+
+.mega { background: var(--surface); border-top: 1px solid var(--border); padding: 32px; min-height: 280px; }
+.mega-grid { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 40px; max-width: 1280px; margin: 0 auto; }
+.mega-col h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-3); margin-bottom: 16px; font-weight: 700; }
+.mega-row { font-size: 14px; line-height: 1.7; padding: 5px 0; cursor: pointer; transition: color 0.12s; color: var(--text); font-weight: 500; }
+.mega-row:hover { color: var(--accent); }
+.featured { border-radius: 14px; padding: 26px; display: flex; flex-direction: column; justify-content: space-between; min-height: 220px; position: relative; }
+.featured-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text); font-weight: 700; opacity: 0.65; }
+.featured h3 { font-size: 22px; font-weight: 700; margin-top: 12px; line-height: 1.2; letter-spacing: -0.5px; color: var(--text); }
+.featured-sub { font-size: 13px; color: var(--text-2); margin-top: 10px; line-height: 1.5; }
+.featured-cta { font-size: 13px; font-weight: 700; padding: 12px 22px; background: var(--text); color: var(--surface); border-radius: 8px; align-self: flex-start; margin-top: 18px; cursor: pointer; transition: all 0.15s; }
+.featured-cta:hover { background: var(--accent); transform: translateY(-1px); }
+
+.hint { margin-top: 14px; font-size: 12px; color: var(--text-3); padding: 12px 24px; font-weight: 500; text-align: center; }
+
+.info-strip { padding: 20px 24px; background: var(--bg); }
+.info-strip-inner { max-width: 1280px; margin: 0 auto; background: linear-gradient(135deg, #FBEEE6 0%, #FAEDD7 100%); border: 1px solid #E8C8B0; border-radius: 10px; padding: 14px 18px; font-size: 13px; color: #6F3A1A; display: flex; align-items: flex-start; gap: 12px; line-height: 1.5; }
+.info-strip-inner i { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.info-strip-inner b { font-weight: 700; color: var(--text); }
+
+.mobile-stage { display: flex; justify-content: center; padding: 32px 0; background: var(--bg); }
+.phone { background: #1A1818; border-radius: 38px; padding: 9px; width: 360px; box-shadow: 0 30px 80px rgba(0,0,0,0.18), 0 12px 24px rgba(0,0,0,0.1); }
+.phone-screen { background: var(--surface); border-radius: 30px; overflow: hidden; height: 680px; display: flex; flex-direction: column; position: relative; }
+.tap { cursor: pointer; transition: opacity 0.12s; }
+.tap:active { opacity: 0.55; }
+.m-announce { background: var(--accent); color: white; text-align: center; padding: 8px; font-size: 12px; font-weight: 700; }
+.m-bar { padding: 14px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
+.m-bar i { font-size: 22px; color: var(--text); }
+.m-bar h2 { flex: 1; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+.m-bar h2 .dot { color: var(--accent); }
+.m-bar .cart-badge { position: relative; }
+.m-bar .cart-badge::after { content: '2'; position: absolute; top: -6px; right: -6px; background: var(--accent); color: white; font-size: 10px; padding: 2px 5px; border-radius: 8px; font-weight: 700; }
+.m-search { padding: 12px 16px; background: white; border: 2px solid var(--accent); margin: 12px; border-radius: 999px; font-size: 13px; color: var(--text-3); display: flex; gap: 10px; align-items: center; font-weight: 500; }
+.m-search i { font-size: 16px; color: var(--text); }
+.drawer-row { padding: 15px 18px; font-size: 15px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); cursor: pointer; font-weight: 500; }
+.drawer-row:active { background: var(--surface-2); }
+.drawer-row i.cat-icon { font-size: 21px; }
+.drawer-row .chevron { font-size: 14px; margin-left: auto; color: var(--text-3); }
+.drawer-row.akce { color: var(--accent-red); font-weight: 700; }
+.drawer-row.akce .chevron { color: var(--accent-red); }
+.chip-row { display: flex; gap: 6px; padding: 12px; overflow-x: auto; border-bottom: 1px solid var(--border); }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip { font-size: 12px; padding: 8px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 18px; white-space: nowrap; cursor: pointer; flex-shrink: 0; font-weight: 600; color: var(--text-2); }
+.chip.active { background: var(--text); color: var(--surface); border-color: var(--text); }
+.m-hero { margin: 12px; border-radius: 14px; padding: 18px; }
+.m-hero-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700; }
+.m-hero h3 { font-size: 16px; font-weight: 700; margin-top: 6px; line-height: 1.3; letter-spacing: -0.3px; }
+.m-hero p { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+.m-grid { flex: 1; overflow-y: auto; padding: 0 10px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.prod-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 130px; display: flex; flex-direction: column; cursor: pointer; transition: transform 0.12s; position: relative; }
+.prod-card:active { transform: scale(0.97); }
+.prod-img { height: 60px; border-radius: 8px; margin-bottom: 10px; }
+.prod-name { font-size: 12px; line-height: 1.3; font-weight: 700; }
+.prod-price { font-size: 12px; color: var(--text-2); margin-top: 4px; font-weight: 600; }
+.prod-card .del-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 50%; display: none; align-items: center; justify-content: center; font-size: 11px; color: var(--accent-red); cursor: pointer; z-index: 5; }
+.prod-card:hover .del-btn { display: flex; }
+.bottom-nav { display: flex; padding: 8px 0; border-top: 1px solid var(--border); background: var(--surface); }
+.bn-btn { flex: 1; text-align: center; font-size: 10px; cursor: pointer; padding: 4px 0; color: var(--text-2); font-weight: 500; }
+.bn-btn.active { color: var(--text); font-weight: 700; }
+.bn-btn i { font-size: 20px; display: block; margin-bottom: 3px; }
+
+.toast { position: fixed; top: 70px; right: 20px; background: var(--text); color: var(--surface); padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(-10px); transition: all 0.2s; pointer-events: none; z-index: 1000; }
+.toast.show { opacity: 1; transform: translateY(0); }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; display: none; align-items: center; justify-content: center; padding: 24px; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--surface); border-radius: 14px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+.modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+.modal-header h3 { font-size: 17px; font-weight: 700; flex: 1; }
+.modal-close { background: transparent; border: none; cursor: pointer; padding: 4px; color: var(--text-2); border-radius: 6px; }
+.modal-close:hover { background: var(--surface-2); color: var(--text); }
+.modal-close i { font-size: 22px; }
+.modal-body { padding: 20px 24px; }
+.modal-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-3); font-weight: 700; margin-bottom: 10px; margin-top: 16px; }
+.modal-section-title:first-child { margin-top: 0; }
+.color-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--surface-2); }
+.color-row:last-child { border-bottom: none; }
+.color-row label { font-size: 13px; color: var(--text); font-weight: 500; }
+.color-row input[type="color"] { width: 36px; height: 32px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; padding: 2px; background: var(--surface); }
+.color-row input[type="text"] { width: 100px; padding: 6px 10px; font-size: 12px; font-family: monospace; border: 1px solid var(--border); border-radius: 6px; text-transform: uppercase; }
+.color-row input[type="text"]:focus { outline: none; border-color: var(--accent); }
+.modal-footer { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Image overlay on featured */
+.featured.has-image { position: relative; overflow: hidden; }
+.featured.has-image::before { content: ''; position: absolute; inset: 0; background-image: var(--bg-image); background-size: cover; background-position: center; z-index: 0; }
+.featured.has-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.65) 100%); z-index: 0; }
+.featured.has-image > * { position: relative; z-index: 1; }
+
+.featured-img-controls { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 2; opacity: 0; transition: opacity 0.15s; }
+.featured:hover .featured-img-controls { opacity: 1; }
+body:not(.edit-mode) .featured-img-controls { display: none; }
+.featured-img-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.featured-img-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+.featured-img-btn i { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="editor-bar">
+  <div class="label">
+    <i class="ti ti-edit"></i>
+    <span><b>Editor textů:</b> Klikni na podtržené pole · Layout je pevný · Auto-save</span>
+  </div>
+  <div class="toggle">
+    <button id="btn-edit" class="active" onclick="setEditMode(true)" title="Zobrazit editovatelná pole"><i class="ti ti-pencil"></i> Editor</button>
+    <button id="btn-preview" onclick="setEditMode(false)" title="Vidět jak to bude vypadat reálně"><i class="ti ti-eye"></i> Náhled</button>
+  </div>
+  <div class="toggle">
+    <button id="btn-desktop" class="active" onclick="setMode('desktop')"><i class="ti ti-device-desktop"></i> Desktop</button>
+    <button id="btn-mobile" onclick="setMode('mobile')"><i class="ti ti-device-mobile"></i> Mobil</button>
+  </div>
+  <button class="btn icon-only" onclick="resetData()" title="Reset"><i class="ti ti-refresh"></i></button>
+  <button class="btn" onclick="openColorsModal()" title="Upravit barvy"><i class="ti ti-palette"></i> Barvy</button>
+  <button class="btn primary" onclick="downloadHTML()"><i class="ti ti-download"></i> Stáhnout HTML</button>
+</div>
+
+<!-- Colors modal -->
+<div class="modal-overlay" id="colors-modal" onclick="if(event.target===this) closeColorsModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <i class="ti ti-palette" style="color: var(--accent); font-size: 22px;"></i>
+      <h3>Barvy & vzhled</h3>
+      <button class="modal-close" onclick="closeColorsModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" id="colors-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="resetColors()"><i class="ti ti-refresh"></i> Výchozí barvy</button>
+      <button class="btn primary" onclick="closeColorsModal()">Hotovo</button>
+    </div>
+  </div>
+</div>
+
+<div id="view-desktop">
+  <div class="shop-frame">
+    <div class="announce">
+      <span contenteditable="true" data-edit="announce" spellcheck="false">Doprava zdarma od 999 Kč</span>
+      <button class="close"><i class="ti ti-x"></i></button>
+    </div>
+    
+    <div class="topbar">
+      <div class="brand-logo">FitMar<span class="dot">.</span></div>
+      <div class="search-pill"><i class="ti ti-search"></i>Hledat produkty</div>
+      <div class="contact-info">
+        <div class="phone" contenteditable="true" data-edit="phone" spellcheck="false">+420 774 494 177</div>
+        <div class="hours" contenteditable="true" data-edit="hours" spellcheck="false">Po–Pá: 8:00–16:00</div>
+      </div>
+      <div class="right-icons">
+        <div class="flag-cz" title="Čeština"></div>
+        <i class="ti ti-heart"></i>
+        <i class="ti ti-user"></i>
+        <i class="ti ti-shopping-bag cart-icon"></i>
+      </div>
+    </div>
+    
+    <div class="divider"></div>
+    
+    <div class="nav-row" id="nav-row"></div>
+    <div class="mega" id="mega"></div>
+  </div>
+  <div class="info-strip">
+    <div class="info-strip-inner">
+      <i class="ti ti-info-circle"></i>
+      <div>
+        <b>Toto je editor textů.</b> Všechna pole s <b>oranžovým tečkovaným rámečkem</b> jsou editovatelná — klikni do nich a piš. Najeď myší na další položky menu (Ořechové krémy, Snídaně, Naše medy…) pro přepnutí mega menu. <b>Layout zůstává pevný</b>, měníš jen texty. Klikni „Náhled" pro skrytí rámečků.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="view-mobile" style="display:none;">
+  <div class="mobile-stage">
+    <div class="phone">
+      <div class="phone-screen" id="phone-screen"></div>
+    </div>
+  </div>
+  <div class="hint" id="phone-hint">Klikni na hamburger ikonu vlevo nahoře →</div>
+</div>
+
+<div class="toast" id="toast">Uloženo</div>
+
+<script>
+const DEFAULT_STATE = {
+  contact: { phone: '+420 774 494 177', hours: 'Po–Pá: 8:00–16:00' },
+  announce: 'Doprava zdarma od 999 Kč',
+  colors: {
+    accent: '#dd6e42',
+    accentRed: '#DC2F2F',
+    bg: '#FAFAF7',
+    text: '#1B1A20',
+    announceText: '#ffffff',
+    catBest: '#FBEEE6',
+    catKremy: '#E1F0E8',
+    catSnidane: '#FAEDD7',
+    catMedy: '#FBE5EC',
+    catMlsani: '#E9E7F5',
+    catDarky: '#E5EDD7',
+    catAkce: '#FCEBEB',
+  },
+  nav: [
+    { id: 'best',    label: 'Bestsellery',     icon: 'ti-flame'     },
+    { id: 'kremy',   label: 'Ořechové krémy',  icon: 'ti-jar'       },
+    { id: 'snidane', label: 'Snídaně',         icon: 'ti-bowl'      },
+    { id: 'medy',    label: 'Naše medy',       icon: 'ti-droplet',   isNew: true },
+    { id: 'mlsani',  label: 'Mlsání',          icon: 'ti-candy'     },
+    { id: 'darky',   label: 'Dárky & balíčky', icon: 'ti-gift'      },
+    { id: 'akce',    label: 'Akční nabídky',   icon: 'ti-discount',  pinned: true },
+  ],
+  mega: {
+    best: { cols: [
+      { title: 'Top 5 produktů', items: ['FitMar Bueno krém', 'Pistáciový s kokosem a bílou', 'FitMar Crunchy Coco', 'FitMar Vaječňák', 'Pistáciový Vaječňák LE'] },
+      { title: 'Bundle bestsellers', items: ['Bestsellery 4+1 ZDARMA', 'Trio Bestsellerů', 'Top 5 nejoblíbenějších krémů'] },
+    ], featured: { tag: 'Nejprodávanější', title: 'Bestsellery 4+1 ZDARMA', sub: '27 % všech objednávek e-shopu', cta: 'Vyzkoušet', cssVar: '--cat-best-bg' } },
+    kremy: { cols: [
+      { title: 'Podle příchutě', items: ['Pistáciové', 'Bueno & lískooříškové', 'Arašídové', 'Čokoládové', 'Crunchy řada'] },
+      { title: 'Limited & speciality', items: ['Pistáciový Vaječňák LE', 'Caramel King', 'Margaret krém', 'Tiramisu krém', 'Brownie krém'] },
+    ], featured: { tag: 'Doporučujeme', title: 'Krém + kaše bundle', sub: 'Stejná příchuť, sleva 15 %', cta: 'Sestavit set', cssVar: '--cat-kremy-bg' } },
+    snidane: { cols: [
+      { title: 'Kaše & pudingy', items: ['Proteinové ovesné kaše', 'Rýžové kaše', 'Chia pudingy'] },
+      { title: 'Doplňky', items: ['Džemy & marmelády', 'Ghí (přepuštěné máslo)', 'Bylinné sirupy', 'Čaje & bylinky'] },
+    ], featured: { tag: 'Bundle', title: 'Snídaňová sada na 7 dní', sub: 'Krém + kaše + med', cta: 'Prozkoumat', cssVar: '--cat-snidane-bg' } },
+    medy: { cols: [
+      { title: 'Top ovocné medy', items: ['Arónie v medu', 'Borůvky v medu', 'Maliny v medu', 'Dračí ovoce v medu', 'Švestky v medu'] },
+      { title: 'Brzy přidáváme', items: ['Akátový med', 'Květový med', 'Lesní med', 'Pastované krémové medy'] },
+    ], featured: { tag: 'Nová kolekce', title: 'Medy z českých včelínů', sub: 'Ochucené ovocem, bez konzervantů', cta: 'Objevit kolekci', cssVar: '--cat-medy-bg' } },
+    mlsani: { cols: [
+      { title: 'Sladké', items: ['Tyčinky & sušenky', 'Lyo ovoce', 'Čokoládové pecičky', 'Ořechy v čokoládě'] },
+      { title: 'Slané', items: ['Pražené ořechy & směsi', 'Ochucené ořechy', 'Sušené maso (jerky)'] },
+    ], featured: { tag: 'Pro chuť', title: 'Mlsací mix', sub: 'Náhodný výběr 5 produktů', cta: 'Překvapit mě', cssVar: '--cat-mlsani-bg' } },
+    darky: { cols: [
+      { title: 'Ochutnávkové sety', items: ['Ochutnávkový balíček 8 × 190 g', 'Top 5 nejoblíbenějších krémů', 'Trio Bestsellerů'] },
+      { title: 'Tematické balíčky', items: ['Balíček Bez cukru', 'Dětský balíček 4 × 190 g', 'Mls pro ženy', 'Mls pro muže'] },
+    ], featured: { tag: 'Univerzální dárek', title: 'Dárkový poukaz', sub: 'Volitelná hodnota od 500 Kč', cta: 'Koupit', cssVar: '--cat-darky-bg' } },
+    akce: { cols: [
+      { title: '4+1 / 2+1 ZDARMA', items: ['Bestsellery 4+1 ZDARMA', '2+1 Bueno', '2+1 Pistáciový', '2+1 Crunchy Coco', '2+1 Vaječňák'] },
+      { title: 'Slevy & sezóna', items: ['Pistáciový krém −33 %', 'Doprodej & poslední kusy', 'Sezónní edice'] },
+    ], featured: { tag: 'TOP nabídka', title: 'Bestsellery 4+1 ZDARMA', sub: '5 produktů za cenu 4', cta: 'Využít', cssVar: '--accent-red-bg' } },
+  },
+  mobile: {
+    best: { label: 'Bestsellery', icon: 'ti-flame', colorVar: '--cat-best', bgVar: '--cat-best-bg', tabs: ['Vše', 'Top krémy', 'Bundles', 'Limitky'], hero: { tag: 'Top hit · 27 % objednávek', title: 'Bestsellery 4+1 ZDARMA', sub: '5 produktů za cenu 4' }, prods: [ { name: 'FitMar Bueno krém', price: '249 Kč' }, { name: 'Pistáciový s kokosem', price: '299 Kč' }, { name: 'Crunchy Coco', price: '229 Kč' }, { name: 'FitMar Vaječňák', price: '219 Kč' }, { name: 'Pistáciový Vaječňák LE', price: '349 Kč' }, { name: 'Margaret krém', price: '199 Kč' } ] },
+    kremy: { label: 'Ořechové krémy', icon: 'ti-jar', colorVar: '--cat-kremy', bgVar: '--cat-kremy-bg', tabs: ['Vše', 'Pistáciové', 'Bueno', 'Arašíd', 'Čokoláda', 'Crunchy', 'Limited'], hero: { tag: 'Doporučujeme · sleva 15 %', title: 'Krém + kaše stejné příchuti', sub: 'Sestavte si bundle a ušetřete' }, prods: [ { name: 'FitMar Bueno krém', price: '249 Kč' }, { name: 'Pistáciový s kokosem', price: '299 Kč' }, { name: 'Margaret krém', price: '199 Kč' }, { name: 'Brownie krém', price: '219 Kč' }, { name: 'Arašíd. slaný karamel', price: '229 Kč' }, { name: 'Crunchy Coco', price: '229 Kč' } ] },
+    snidane: { label: 'Snídaně', icon: 'ti-bowl', colorVar: '--cat-snidane', bgVar: '--cat-snidane-bg', tabs: ['Vše', 'Kaše', 'Pudingy', 'Džemy', 'Ghí', 'Sirupy', 'Čaje'], hero: { tag: 'Bundle · sleva 15 %', title: 'Snídaňová sada na 7 dní', sub: 'Krém + kaše + med + sirup' }, prods: [ { name: 'Pistác. ovesná kaše 500g', price: '149 Kč' }, { name: 'Bueno ovesná kaše 500g', price: '139 Kč' }, { name: 'JAM jahoda 230g BIO', price: '129 Kč' }, { name: 'Ghí 340 ml', price: '299 Kč' }, { name: 'Malina sirup 500 ml', price: '189 Kč' }, { name: 'Chia puding mango', price: '69 Kč' } ] },
+    medy: { label: 'Naše medy', icon: 'ti-droplet', colorVar: '--cat-medy', bgVar: '--cat-medy-bg', tabs: ['Vše', 'Bobulové', 'Peckové', 'Tropické', 'Sady'], hero: { tag: 'Nová kolekce', title: 'Medy z českých včelínů', sub: 'Ochucené ovocem, bez konzervantů' }, prods: [ { name: 'Arónie v medu 400g', price: '189 Kč' }, { name: 'Borůvky v medu 400g', price: '199 Kč' }, { name: 'Maliny v medu 400g', price: '199 Kč' }, { name: 'Jahody v medu 400g', price: '189 Kč' }, { name: 'Dračí ovoce v medu', price: '219 Kč' }, { name: 'Švestky v medu', price: '179 Kč' } ] },
+    mlsani: { label: 'Mlsání', icon: 'ti-candy', colorVar: '--cat-mlsani', bgVar: '--cat-mlsani-bg', tabs: ['Vše', 'Tyčinky', 'Ořechy', 'Jerky', 'Lyo ovoce', 'Čokolády'], hero: { tag: 'Pro chuť', title: 'Mlsací mix', sub: 'Náhodný výběr 5 produktů' }, prods: [ { name: 'Raw Paleo jablko-skořice', price: '49 Kč' }, { name: 'Pistácie pražené solené', price: '129 Kč' }, { name: 'Hovězí jerky natural', price: '99 Kč' }, { name: 'Banán lyofilizovaný', price: '79 Kč' }, { name: 'Čokoládové pecičky', price: '89 Kč' }, { name: 'Tyčinka brusinková', price: '39 Kč' } ] },
+    darky: { label: 'Dárky & balíčky', icon: 'ti-gift', colorVar: '--cat-darky', bgVar: '--cat-darky-bg', tabs: ['Vše', 'Sety', 'Tematické', 'Poukazy'], hero: { tag: 'Univerzální dárek', title: 'Dárkový poukaz', sub: 'Volitelná hodnota od 500 Kč' }, prods: [ { name: 'Ochutnávka 8 × 190g', price: '799 Kč' }, { name: 'Top 5 krémů', price: '599 Kč' }, { name: 'Trio Bestsellerů', price: '499 Kč' }, { name: 'Balíček Bez cukru', price: '599 Kč' }, { name: 'Dětský balíček', price: '499 Kč' }, { name: 'Mls pro ženy', price: '459 Kč' } ] },
+    akce: { label: 'Akční nabídky', icon: 'ti-discount', colorVar: '--cat-best', bgVar: '--accent-red-bg', tabs: ['Vše', '4+1', '2+1', 'Slevy', 'Sezóna'], hero: { tag: 'TOP nabídka', title: 'Bestsellery 4+1 ZDARMA', sub: '5 produktů za cenu 4 — jen tento týden' }, prods: [ { name: 'Bestsellery 4+1 ZDARMA', price: '996 Kč' }, { name: '2+1 Bueno', price: '498 Kč' }, { name: '2+1 Pistáciový', price: '598 Kč' }, { name: '2+1 Crunchy Coco', price: '458 Kč' }, { name: 'Pistáciový −33 %', price: '199 Kč' }, { name: 'Doprodej posledních kusů', price: '149 Kč' } ] },
+  },
+  crossSell: {
+    kremy:   { label: 'Doporučujeme k tomu kaši',  from: 'snidane', idx: 0, discount: '−15 % v setu' },
+    snidane: { label: 'Skvěle se hodí s medem',    from: 'medy',    idx: 0, discount: '−15 % v setu' },
+    medy:    { label: 'Vyzkoušejte i náš krém',    from: 'kremy',   idx: 0, discount: '−15 % v setu' },
+    mlsani:  { label: 'Top mlsání',                from: 'mlsani',  idx: 1, discount: '' },
+    best:    { label: 'Mohlo by se hodit',         from: 'best',    idx: 1, discount: '' },
+    darky:   { label: 'Mohlo by se hodit',         from: 'best',    idx: 0, discount: '' },
+    akce:    { label: 'Další akční nabídka',       from: 'akce',    idx: 1, discount: '' },
+  }
+};
+
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+const STORAGE_KEY = 'fitmar_editor_v6';
+
+function loadState() { try { const s = localStorage.getItem(STORAGE_KEY); if (s) state = JSON.parse(s); } catch (e) {} }
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function resetData() {
+  if (!confirm('Opravdu vrátit vše na výchozí hodnoty? Všechny tvé úpravy budou ztraceny.')) return;
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  saveState();
+  document.querySelector('[data-edit="announce"]').textContent = state.announce;
+  document.querySelector('[data-edit="phone"]').textContent = state.contact.phone;
+  document.querySelector('[data-edit="hours"]').textContent = state.contact.hours;
+  renderAll();
+  showToast('Resetováno');
+}
+
+let mode = 'desktop';
+let mState = { screen: 'home', cat: null, prod: null, tab: 0 };
+let activeMega = 'best';
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('view-desktop').style.display = m === 'desktop' ? 'block' : 'none';
+  document.getElementById('view-mobile').style.display  = m === 'mobile'  ? 'block' : 'none';
+  document.getElementById('btn-desktop').classList.toggle('active', m === 'desktop');
+  document.getElementById('btn-mobile').classList.toggle('active', m === 'mobile');
+}
+
+function setEditMode(on) {
+  document.body.classList.toggle('edit-mode', on);
+  document.getElementById('btn-edit').classList.toggle('active', on);
+  document.getElementById('btn-preview').classList.toggle('active', !on);
+  document.querySelectorAll('[contenteditable="true"]').forEach(el => {
+    el.setAttribute('contenteditable', on ? 'true' : 'false');
+  });
+  // Re-mark them as editable for next toggle
+  if (!on) document.querySelectorAll('[data-edit]').forEach(el => el.dataset.wasEditable = '1');
+  if (on) document.querySelectorAll('[data-wasEditable], [data-edit]').forEach(el => el.setAttribute('contenteditable', 'true'));
+}
+
+/* ============================================================================
+   COLOR MANAGEMENT
+   ============================================================================ */
+const COLOR_DEFS = [
+  { section: 'Hlavní barvy', items: [
+    { key: 'accent', label: 'Hlavní akcent (oranžová)' },
+    { key: 'accentRed', label: 'Akční červená' },
+    { key: 'bg', label: 'Pozadí stránky' },
+    { key: 'text', label: 'Hlavní text' },
+  ]},
+  { section: 'Pozadí kategorií (mega menu featured)', items: [
+    { key: 'catBest', label: 'Bestsellery' },
+    { key: 'catKremy', label: 'Ořechové krémy' },
+    { key: 'catSnidane', label: 'Snídaně' },
+    { key: 'catMedy', label: 'Naše medy' },
+    { key: 'catMlsani', label: 'Mlsání' },
+    { key: 'catDarky', label: 'Dárky & balíčky' },
+    { key: 'catAkce', label: 'Akční nabídky' },
+  ]},
+];
+
+const COLOR_TO_CSSVAR = {
+  accent: '--accent',
+  accentRed: '--accent-red',
+  bg: '--bg',
+  text: '--text',
+  catBest: '--cat-best-bg',
+  catKremy: '--cat-kremy-bg',
+  catSnidane: '--cat-snidane-bg',
+  catMedy: '--cat-medy-bg',
+  catMlsani: '--cat-mlsani-bg',
+  catDarky: '--cat-darky-bg',
+  catAkce: '--accent-red-bg',
+};
+
+function applyColors() {
+  Object.entries(COLOR_TO_CSSVAR).forEach(([k, cssVar]) => {
+    if (state.colors[k]) document.documentElement.style.setProperty(cssVar, state.colors[k]);
+  });
+  // Derived: accent-dark
+  if (state.colors.accent) {
+    document.documentElement.style.setProperty('--accent-dark', shadeColor(state.colors.accent, -15));
+  }
+}
+
+function shadeColor(hex, percent) {
+  const num = parseInt(hex.replace('#',''), 16);
+  let r = (num >> 16) + Math.round(2.55 * percent);
+  let g = ((num >> 8) & 0x00FF) + Math.round(2.55 * percent);
+  let b = (num & 0x0000FF) + Math.round(2.55 * percent);
+  r = Math.max(0, Math.min(255, r));
+  g = Math.max(0, Math.min(255, g));
+  b = Math.max(0, Math.min(255, b));
+  return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+}
+
+function openColorsModal() {
+  const body = document.getElementById('colors-modal-body');
+  let html = '';
+  COLOR_DEFS.forEach(group => {
+    html += `<div class="modal-section-title">${group.section}</div>`;
+    group.items.forEach(item => {
+      const val = state.colors[item.key] || '#ffffff';
+      html += `
+        <div class="color-row">
+          <label>${item.label}</label>
+          <input type="color" value="${val}" data-color-key="${item.key}" />
+          <input type="text" value="${val.toUpperCase()}" data-color-hex="${item.key}" maxlength="7" />
+        </div>
+      `;
+    });
+  });
+  body.innerHTML = html;
+  bindColorInputs();
+  document.getElementById('colors-modal').classList.add('show');
+}
+
+function closeColorsModal() {
+  document.getElementById('colors-modal').classList.remove('show');
+}
+
+function bindColorInputs() {
+  document.querySelectorAll('[data-color-key]').forEach(picker => {
+    const key = picker.dataset.colorKey;
+    const hexInput = document.querySelector(`[data-color-hex="${key}"]`);
+    
+    picker.addEventListener('input', () => {
+      state.colors[key] = picker.value;
+      if (hexInput) hexInput.value = picker.value.toUpperCase();
+      applyColors();
+      saveState();
+    });
+    
+    if (hexInput) {
+      hexInput.addEventListener('input', () => {
+        let v = hexInput.value.trim();
+        if (!v.startsWith('#')) v = '#' + v;
+        if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+          state.colors[key] = v.toLowerCase();
+          picker.value = v.toLowerCase();
+          applyColors();
+          saveState();
+        }
+      });
+    }
+  });
+}
+
+function resetColors() {
+  if (!confirm('Vrátit všechny barvy na výchozí hodnoty?')) return;
+  state.colors = JSON.parse(JSON.stringify(DEFAULT_STATE.colors));
+  saveState();
+  applyColors();
+  openColorsModal(); // refresh UI
+  showToast('Barvy resetovány');
+}
+
+/* ============================================================================
+   IMAGE UPLOAD for featured slots
+   ============================================================================ */
+function setFeaturedImage(catId) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      if (!confirm('Obrázek má více než 2 MB. Doporučuji zmenšit (např. squoosh.app), jinak bude HTML soubor velký. Pokračovat?')) return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (!state.mega[catId].featured.image) state.mega[catId].featured.image = '';
+      state.mega[catId].featured.image = reader.result;
+      saveState();
+      renderMega(catId);
+      showToast('✓ Obrázek nahrán');
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+function setFeaturedImageURL(catId) {
+  const cur = state.mega[catId].featured.image || '';
+  const url = prompt('Vlož URL obrázku (https://...) nebo zruš:', cur.startsWith('data:') ? '' : cur);
+  if (url === null) return;
+  if (url.trim() === '') {
+    delete state.mega[catId].featured.image;
+  } else {
+    state.mega[catId].featured.image = url.trim();
+  }
+  saveState();
+  renderMega(catId);
+  showToast(url ? '✓ URL obrázku nastaveno' : '✓ Obrázek odebrán');
+}
+
+function removeFeaturedImage(catId) {
+  delete state.mega[catId].featured.image;
+  saveState();
+  renderMega(catId);
+  showToast('Obrázek odebrán');
+}
+
+window.setFeaturedImage = setFeaturedImage;
+window.setFeaturedImageURL = setFeaturedImageURL;
+window.removeFeaturedImage = removeFeaturedImage;
+
+function renderAll() {
+  renderNav();
+  renderMega(activeMega);
+  renderMobile();
+  attachEditableListeners();
+}
+
+function renderNav() {
+  const navRow = document.getElementById('nav-row');
+  navRow.innerHTML = '';
+  state.nav.forEach((item, i) => {
+    const el = document.createElement('div');
+    el.className = 'nav-item' + (item.pinned ? ' pinned' : '');
+    el.dataset.id = item.id;
+    el.innerHTML = `
+      <span contenteditable="true" data-edit="nav.${i}.label" spellcheck="false">${item.label}</span>
+      ${item.isNew ? '<span class="badge-new">Nové</span>' : ''}
+      <i class="ti ti-pencil icon-pick" title="Změnit ikonu" onclick="event.stopPropagation(); changeIcon(${i});"></i>
+      <span class="row-action" title="Smazat" onclick="event.stopPropagation(); removeNav(${i});" style="margin-left:4px;"><i class="ti ti-x"></i></span>
+    `;
+    el.addEventListener('mouseenter', () => renderMega(item.id));
+    navRow.appendChild(el);
+  });
+}
+
+function renderMega(id) {
+  activeMega = id;
+  document.querySelectorAll('.nav-item').forEach(d => d.classList.toggle('active', d.dataset.id === id));
+  const data = state.mega[id];
+  if (!data) { document.getElementById('mega').innerHTML = ''; return; }
+  const f = data.featured;
+  
+  let html = '<div class="mega-grid">';
+  data.cols.forEach((col, ci) => {
+    html += `<div class="mega-col">
+      <h4 contenteditable="true" data-edit="mega.${id}.cols.${ci}.title" spellcheck="false">${col.title}</h4>`;
+    col.items.forEach((it, ii) => {
+      html += `<div class="editable-row">
+        <div class="mega-row" contenteditable="true" data-edit="mega.${id}.cols.${ci}.items.${ii}" spellcheck="false">${it}</div>
+        <span class="row-action" title="Smazat" onclick="removeMegaItem('${id}', ${ci}, ${ii})"><i class="ti ti-x"></i></span>
+      </div>`;
+    });
+    html += `<button class="add-btn-inline" onclick="addMegaItem('${id}', ${ci})"><i class="ti ti-plus"></i> Přidat odkaz</button>`;
+    html += '</div>';
+  });
+  html += `
+    <div class="featured ${f.image ? 'has-image' : ''}" style="background: var(${f.cssVar}); ${f.image ? `--bg-image: url('${f.image}');` : ''}">
+      <div class="featured-img-controls">
+        <button class="featured-img-btn" onclick="setFeaturedImage('${id}')" title="Nahrát ze souboru"><i class="ti ti-upload"></i> Nahrát</button>
+        <button class="featured-img-btn" onclick="setFeaturedImageURL('${id}')" title="Vložit URL"><i class="ti ti-link"></i> URL</button>
+        ${f.image ? `<button class="featured-img-btn" onclick="removeFeaturedImage('${id}')" title="Odebrat"><i class="ti ti-x"></i></button>` : ''}
+      </div>
+      <div>
+        <div class="featured-tag" contenteditable="true" data-edit="mega.${id}.featured.tag" spellcheck="false">${f.tag}</div>
+        <h3 contenteditable="true" data-edit="mega.${id}.featured.title" spellcheck="false">${f.title}</h3>
+        <p class="featured-sub" contenteditable="true" data-edit="mega.${id}.featured.sub" spellcheck="false">${f.sub}</p>
+      </div>
+      <div class="featured-cta" contenteditable="true" data-edit="mega.${id}.featured.cta" spellcheck="false">${f.cta} →</div>
+    </div>
+  </div>`;
+  document.getElementById('mega').innerHTML = html;
+  attachEditableListeners();
+}
+
+function navM(screen, ctx) {
+  mState.screen = screen;
+  if (ctx?.cat !== undefined) { mState.cat = ctx.cat; mState.tab = 0; }
+  if (ctx?.prod !== undefined) mState.prod = ctx.prod;
+  if (ctx?.tab !== undefined) mState.tab = ctx.tab;
+  const hint = document.getElementById('phone-hint');
+  if (hint) {
+    const HINTS = { home: 'Klikni na hamburger ikonu vlevo nahoře →', drawer: 'Vyber kategorii — zkus třeba Ořechové krémy', category: 'Přepni si tabs nahoře nebo klikni na produkt', product: 'Doporučení dole je páka pro cross-sell' };
+    hint.textContent = HINTS[screen];
+  }
+  renderMobile();
+}
+window.navM = navM;
+
+function bottomNav(active) {
+  return `<div class="bottom-nav">
+    <div class="bn-btn tap ${active==='home'?'active':''}" onclick="navM('home')"><i class="ti ti-home"></i>Domů</div>
+    <div class="bn-btn tap ${active==='drawer'?'active':''}" onclick="navM('drawer')"><i class="ti ti-menu-2"></i>Kategorie</div>
+    <div class="bn-btn tap"><i class="ti ti-search"></i>Hledat</div>
+    <div class="bn-btn tap"><i class="ti ti-user"></i>Účet</div>
+    <div class="bn-btn tap"><i class="ti ti-shopping-bag"></i>Košík</div>
+  </div>`;
+}
+
+function renderMobile() {
+  const ph = document.getElementById('phone-screen');
+  if (!ph) return;
+  if (mState.screen === 'home') return rH(ph);
+  if (mState.screen === 'drawer') return rD(ph);
+  if (mState.screen === 'category') return rC(ph);
+  if (mState.screen === 'product') return rP(ph);
+}
+
+function rH(ph) {
+  const fc = state.nav.find(n => n.isNew) || state.nav[0];
+  const fcm = state.mobile[fc.id];
+  const homeCats = state.nav.filter(n => !n.pinned).slice(0, 6);
+  const bestId = state.nav[0].id;
+  const bestProds = state.mobile[bestId].prods.slice(0, 2);
+  
+  ph.innerHTML = `
+    <div class="m-announce">${state.announce}</div>
+    <div class="m-bar">
+      <i class="ti ti-menu-2 tap" onclick="navM('drawer')"></i>
+      <h2>FitMar<span class="dot">.</span></h2>
+      <i class="ti ti-shopping-bag cart-badge"></i>
+    </div>
+    <div class="m-search"><i class="ti ti-search"></i>Hledat produkty</div>
+    <div style="flex:1; overflow-y:auto;">
+      <div style="margin: 0 14px 14px; background: linear-gradient(135deg, var(${fcm.bgVar}) 0%, var(--cat-kremy-bg) 100%); border-radius: 16px; padding: 22px; min-height: 130px;">
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(${fcm.colorVar}); font-weight: 700;">${fcm.hero.tag}</div>
+        <div style="font-size: 20px; font-weight: 800; margin-top: 6px; line-height: 1.2; letter-spacing: -0.4px;">${fcm.hero.title}</div>
+        <div class="tap" onclick="navM('category', {cat: '${fc.id}'})" style="display:inline-block; margin-top: 14px; background: var(--text); color: var(--surface); font-size: 13px; padding: 10px 18px; border-radius: 8px; font-weight: 700;">Prozkoumat →</div>
+      </div>
+      <div style="padding: 0 14px;">
+        <div style="font-size: 14px; font-weight: 700; margin-bottom: 10px;">Kategorie</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+          ${homeCats.map(n => {
+            const c = state.mobile[n.id];
+            return `<div class="tap" onclick="navM('category', {cat: '${n.id}'})" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 8px; text-align: center;">
+              <i class="ti ${n.icon}" style="font-size: 22px; color: var(${c.colorVar});"></i>
+              <div style="font-size: 11px; margin-top: 8px; font-weight: 600;">${n.label}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div style="padding: 18px 14px 14px;">
+        <div style="font-size: 14px; font-weight: 700; margin-bottom: 10px;">Bestsellery</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          ${bestProds.map((p,i) => `
+            <div class="prod-card tap" onclick="navM('product', {cat: '${bestId}', prod: ${i}})">
+              <div class="prod-img" style="background: var(${i===0?'--cat-best-bg':'--cat-kremy-bg'});"></div>
+              <div class="prod-name">${p.name}</div>
+              <div class="prod-price">${p.price}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    ${bottomNav('home')}`;
+}
+
+function rD(ph) {
+  const r = state.nav.filter(n => !n.pinned);
+  const p = state.nav.filter(n => n.pinned);
+  
+  ph.innerHTML = `
+    <div class="m-announce">${state.announce}</div>
+    <div class="m-bar">
+      <h2 style="text-align:left; flex:none; font-size:18px;">Menu</h2>
+      <i class="ti ti-x tap" style="margin-left:auto;" onclick="navM('home')"></i>
+    </div>
+    <div class="m-search"><i class="ti ti-search"></i>Hledat produkty</div>
+    <div style="flex:1; overflow-y:auto;">
+      ${r.map(n => {
+        const c = state.mobile[n.id];
+        return `<div class="drawer-row tap" onclick="navM('category', {cat: '${n.id}'})">
+          <i class="ti ${n.icon} cat-icon" style="color: var(${c.colorVar});"></i>${n.label}
+          ${n.isNew ? '<span class="badge-new">Nové</span>' : ''}
+          <i class="ti ti-chevron-right chevron"></i>
+        </div>`;
+      }).join('')}
+      ${p.map(n => `<div class="drawer-row akce tap" onclick="navM('category', {cat: '${n.id}'})">
+        <i class="ti ${n.icon} cat-icon"></i>${n.label}
+        <i class="ti ti-chevron-right chevron"></i>
+      </div>`).join('')}
+      <div style="padding: 18px; font-size: 12px; color: var(--text-3); line-height: 1.7; font-weight: 500;">
+        ${state.contact.phone}<br>${state.contact.hours}
+      </div>
+    </div>
+    ${bottomNav('drawer')}`;
+}
+
+function rC(ph) {
+  const c = state.mobile[mState.cat];
+  const ni = state.nav.find(n => n.id === mState.cat);
+  ph.innerHTML = `
+    <div class="m-bar">
+      <i class="ti ti-arrow-left tap" onclick="navM('drawer')"></i>
+      <h2 style="display:flex; align-items:center; gap:8px; justify-content:center; font-size:16px;"><i class="ti ${ni.icon}" style="font-size:18px; color: var(${c.colorVar});"></i>${c.label}</h2>
+      <i class="ti ti-search"></i>
+    </div>
+    <div class="chip-row">
+      ${c.tabs.map((t,i) => `<span class="chip ${i===mState.tab?'active':''} tap" onclick="navM('category', {cat: '${mState.cat}', tab: ${i}})" contenteditable="true" data-edit="mobile.${mState.cat}.tabs.${i}" spellcheck="false">${t}</span>`).join('')}
+    </div>
+    <div class="m-hero" style="background: var(${c.bgVar});">
+      <div class="m-hero-tag" style="color: var(${c.colorVar});" contenteditable="true" data-edit="mobile.${mState.cat}.hero.tag" spellcheck="false">${c.hero.tag}</div>
+      <h3 contenteditable="true" data-edit="mobile.${mState.cat}.hero.title" spellcheck="false">${c.hero.title}</h3>
+      <p contenteditable="true" data-edit="mobile.${mState.cat}.hero.sub" spellcheck="false">${c.hero.sub}</p>
+    </div>
+    <div class="m-grid">
+      ${c.prods.map((p,i) => `
+        <div class="prod-card tap">
+          <span class="del-btn" onclick="event.stopPropagation(); removeMobileProd('${mState.cat}', ${i});"><i class="ti ti-x"></i></span>
+          <div class="prod-img" style="background: var(${c.bgVar});" onclick="navM('product', {cat: '${mState.cat}', prod: ${i}})"></div>
+          <div class="prod-name" contenteditable="true" data-edit="mobile.${mState.cat}.prods.${i}.name" spellcheck="false">${p.name}</div>
+          <div class="prod-price" contenteditable="true" data-edit="mobile.${mState.cat}.prods.${i}.price" spellcheck="false">${p.price}</div>
+        </div>`).join('')}
+      <div class="prod-card tap" style="background: transparent; border-style: dashed; align-items: center; justify-content: center; color: var(--text-3); min-height: 130px;" onclick="addMobileProd('${mState.cat}')">
+        <i class="ti ti-plus" style="font-size: 24px;"></i>
+        <div style="font-size: 11px; margin-top: 6px; font-weight: 600;">Přidat produkt</div>
+      </div>
+    </div>
+    ${bottomNav('drawer')}`;
+}
+
+function rP(ph) {
+  const c = state.mobile[mState.cat];
+  const ni = state.nav.find(n => n.id === mState.cat);
+  const p = c.prods[mState.prod] || c.prods[0];
+  const cs = state.crossSell[mState.cat];
+  const csc = state.mobile[cs.from];
+  const csp = csc.prods[Math.min(cs.idx, csc.prods.length - 1)];
+  
+  ph.innerHTML = `
+    <div class="m-bar">
+      <i class="ti ti-arrow-left tap" onclick="navM('category', {cat: '${mState.cat}'})"></i>
+      <h2 style="font-size:14px;">Detail produktu</h2>
+      <i class="ti ti-heart"></i>
+    </div>
+    <div style="flex:1; overflow-y:auto;">
+      <div style="height: 220px; display: flex; align-items: center; justify-content: center; background: var(${c.bgVar});">
+        <i class="ti ${ni.icon}" style="font-size: 76px; opacity: 0.5; color: var(${c.colorVar});"></i>
+      </div>
+      <div style="padding: 18px 16px;">
+        <div style="font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">${c.label}</div>
+        <div style="font-size: 19px; font-weight: 700; margin-top: 5px; line-height: 1.25; letter-spacing: -0.3px;" contenteditable="true" data-edit="mobile.${mState.cat}.prods.${mState.prod}.name" spellcheck="false">${p.name}</div>
+        <div style="font-size: 22px; font-weight: 800; margin-top: 12px; color: var(--accent);" contenteditable="true" data-edit="mobile.${mState.cat}.prods.${mState.prod}.price" spellcheck="false">${p.price}</div>
+        <p style="font-size: 13px; line-height: 1.55; color: var(--text-2); margin-top: 14px;">Kvalitní český produkt vyrobený s důrazem na čisté složení a poctivé suroviny.</p>
+        <div class="tap" style="margin-top: 18px; background: var(--text); color: var(--surface); padding: 14px; border-radius: 10px; text-align: center; font-size: 14px; font-weight: 700;">
+          <i class="ti ti-shopping-bag-plus" style="vertical-align:-2px; margin-right:6px;"></i>Přidat do košíku
+        </div>
+      </div>
+      <div style="margin: 0 16px 16px; padding: 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;">
+        <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); font-weight: 700; margin-bottom: 10px;" contenteditable="true" data-edit="crossSell.${mState.cat}.label" spellcheck="false">${cs.label}</div>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <div style="width: 54px; height: 54px; background: var(--surface); border-radius: 10px; flex-shrink: 0; border: 1px solid var(--border);"></div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-size: 13px; font-weight: 700;">${csp.name}</div>
+            <div style="font-size: 12px; color: var(--text-2); margin-top: 2px; font-weight: 600;">${csp.price}${cs.discount ? ` <span style="color: var(--cat-kremy); font-weight: 700;">${cs.discount}</span>` : ''}</div>
+          </div>
+          <i class="ti ti-plus" style="font-size: 22px; color: var(--text-2);"></i>
+        </div>
+      </div>
+    </div>
+    ${bottomNav('drawer')}`;
+}
+
+function setByPath(obj, path, val) {
+  const parts = path.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const k = parts[i];
+    if (cur[k] === undefined) cur[k] = {};
+    cur = cur[k];
+  }
+  cur[parts[parts.length - 1]] = val;
+}
+
+function attachEditableListeners() {
+  document.querySelectorAll('[contenteditable="true"]').forEach(el => {
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    
+    el.addEventListener('blur', () => {
+      const path = el.dataset.edit;
+      if (!path) return;
+      let val = el.textContent.trim();
+      if (path.endsWith('.cta')) val = val.replace(/\s*→\s*$/, '').trim();
+      if (path === 'announce') state.announce = val;
+      else if (path === 'phone') state.contact.phone = val;
+      else if (path === 'hours') state.contact.hours = val;
+      else setByPath(state, path, val);
+      saveState();
+    });
+    
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); }
+      if (e.key === 'Escape') el.blur();
+    });
+    
+    el.addEventListener('click', (e) => {
+      if (el.parentElement?.classList.contains('chip')) e.stopPropagation();
+    });
+  });
+}
+
+function changeIcon(navIdx) {
+  const cur = state.nav[navIdx].icon;
+  const newIcon = prompt('Název Tabler ikony (ti-flame, ti-coffee, ti-leaf, ti-heart…). Knihovna: tabler.io/icons', cur);
+  if (newIcon && newIcon.startsWith('ti-')) {
+    state.nav[navIdx].icon = newIcon;
+    saveState();
+    renderNav();
+    showToast('Ikona změněna');
+  }
+}
+
+function removeNav(idx) {
+  if (state.nav.length <= 2) { alert('Musí zůstat aspoň 2 kategorie.'); return; }
+  if (!confirm(`Smazat kategorii „${state.nav[idx].label}"?`)) return;
+  const id = state.nav[idx].id;
+  state.nav.splice(idx, 1);
+  delete state.mega[id];
+  delete state.mobile[id];
+  delete state.crossSell[id];
+  if (activeMega === id) activeMega = state.nav[0].id;
+  saveState();
+  renderAll();
+  showToast('Smazáno');
+}
+
+function removeMegaItem(catId, colIdx, itemIdx) {
+  state.mega[catId].cols[colIdx].items.splice(itemIdx, 1);
+  saveState();
+  renderMega(catId);
+}
+function addMegaItem(catId, colIdx) {
+  state.mega[catId].cols[colIdx].items.push('Nový odkaz');
+  saveState();
+  renderMega(catId);
+}
+function removeMobileProd(catId, idx) {
+  if (state.mobile[catId].prods.length <= 1) { alert('Musí zůstat aspoň 1 produkt.'); return; }
+  state.mobile[catId].prods.splice(idx, 1);
+  saveState();
+  renderMobile();
+}
+function addMobileProd(catId) {
+  state.mobile[catId].prods.push({ name: 'Nový produkt', price: '0 Kč' });
+  saveState();
+  renderMobile();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelector('[data-edit="announce"]').textContent = state.announce;
+  document.querySelector('[data-edit="phone"]').textContent = state.contact.phone;
+  document.querySelector('[data-edit="hours"]').textContent = state.contact.hours;
+});
+
+function downloadHTML() {
+  const html = generateExportHTML();
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'index.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('✓ Stahuje se index.html');
+}
+
+function generateExportHTML() {
+  return `<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitMar — Prototyp navigace</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --bg:${state.colors.bg}; --surface:#FFFFFF; --surface-2:#F5F2EC; --text:${state.colors.text}; --text-2:#5F5C56; --text-3:#95918A; --border:#E8E3D7; --accent:${state.colors.accent}; --accent-dark:${shadeColor(state.colors.accent, -15)}; --accent-red:${state.colors.accentRed}; --accent-red-bg:${state.colors.catAkce}; --shadow:0 1px 2px rgba(0,0,0,0.03),0 4px 16px rgba(0,0,0,0.04); --shadow-lg:0 8px 32px rgba(0,0,0,0.06); --cat-best-bg:${state.colors.catBest}; --cat-kremy-bg:${state.colors.catKremy}; --cat-snidane-bg:${state.colors.catSnidane}; --cat-medy-bg:${state.colors.catMedy}; --cat-mlsani-bg:${state.colors.catMlsani}; --cat-darky-bg:${state.colors.catDarky}; --cat-best:${state.colors.accent}; --cat-kremy:#2D7A5F; --cat-snidane:#B5751B; --cat-medy:#A33356; --cat-mlsani:#4D44A3; --cat-darky:#2A5008; }
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);color:var(--text);font-family:'Manrope',-apple-system,system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;letter-spacing:-0.005em;}
+.toggle{display:inline-flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:9px;margin:24px;box-shadow:var(--shadow);}
+.toggle button{padding:7px 16px;font-size:13px;border:none;background:transparent;border-radius:6px;cursor:pointer;color:var(--text-2);font-family:inherit;font-weight:600;display:inline-flex;align-items:center;gap:6px;}
+.toggle button.active{background:var(--text);color:var(--surface);}
+.shop-frame{background:var(--surface);}
+.announce{background:var(--accent);color:white;text-align:center;padding:12px 24px;font-size:14px;font-weight:700;position:relative;}
+.announce .close{position:absolute;right:20px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:white;cursor:pointer;opacity:0.85;}
+.announce .close i{font-size:18px;}
+.topbar{padding:18px 32px;display:flex;align-items:center;gap:24px;}
+.brand-logo{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--text);flex-shrink:0;}
+.brand-logo .dot{color:var(--accent);}
+.search-pill{flex:1;background:white;border:2px solid var(--accent);border-radius:999px;padding:13px 22px;font-size:14px;color:var(--text-3);display:flex;align-items:center;gap:12px;font-weight:500;max-width:700px;}
+.search-pill i{font-size:18px;color:var(--text);}
+.contact-info{font-size:14px;line-height:1.3;flex-shrink:0;}
+.contact-info .phone{color:var(--accent);font-weight:700;font-size:17px;letter-spacing:-0.2px;}
+.contact-info .hours{color:var(--text-2);font-size:12px;}
+.right-icons{display:flex;gap:18px;align-items:center;color:var(--text);flex-shrink:0;}
+.flag-cz{width:26px;height:26px;border-radius:50%;background:linear-gradient(to bottom,#fff 0%,#fff 33%,#ed1c24 33%,#ed1c24 66%,#11457e 66%,#11457e 100%);border:1px solid var(--border);cursor:pointer;flex-shrink:0;}
+.right-icons i{font-size:22px;cursor:pointer;}
+.cart-icon{position:relative;}
+.cart-icon::after{content:'2';position:absolute;top:-6px;right:-7px;background:var(--accent);color:white;font-size:10px;padding:2px 6px;border-radius:8px;font-weight:700;line-height:1.3;}
+.divider{border-top:1px solid var(--border);}
+.nav-row{padding:0 32px;display:flex;align-items:stretch;gap:6px;}
+.nav-item{padding:18px 18px;font-size:16px;cursor:pointer;display:flex;align-items:center;gap:6px;border-bottom:2px solid transparent;color:var(--text);white-space:nowrap;font-weight:500;letter-spacing:-0.2px;}
+.nav-item:hover{color:var(--accent);}
+.nav-item.active{color:var(--text);font-weight:700;border-bottom-color:var(--accent);}
+.nav-item.pinned{margin-left:auto;color:var(--accent-red);font-weight:700;}
+.nav-item.pinned.active{border-bottom-color:var(--accent-red);}
+.badge-new{font-size:10px;padding:2px 7px;border-radius:4px;background:var(--cat-medy-bg);color:var(--cat-medy);font-weight:700;letter-spacing:0.2px;margin-left:2px;}
+.mega{background:var(--surface);border-top:1px solid var(--border);padding:32px;min-height:280px;}
+.mega-grid{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:40px;max-width:1280px;margin:0 auto;}
+.mega-col h4{font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-3);margin-bottom:16px;font-weight:700;}
+.mega-row{font-size:14px;line-height:1.7;padding:5px 0;cursor:pointer;color:var(--text);font-weight:500;}
+.mega-row:hover{color:var(--accent);}
+.featured{border-radius:14px;padding:26px;display:flex;flex-direction:column;justify-content:space-between;min-height:220px;position:relative;overflow:hidden;}
+.featured.has-image::before{content:'';position:absolute;inset:0;background-image:var(--bg-image);background-size:cover;background-position:center;z-index:0;}
+.featured.has-image::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.85) 0%,rgba(255,255,255,0.65) 100%);z-index:0;}
+.featured.has-image > *{position:relative;z-index:1;}
+.featured-tag{font-size:10px;text-transform:uppercase;letter-spacing:0.7px;font-weight:700;opacity:0.65;}
+.featured h3{font-size:22px;font-weight:700;margin-top:12px;line-height:1.2;letter-spacing:-0.5px;}
+.featured-sub{font-size:13px;color:var(--text-2);margin-top:10px;line-height:1.5;}
+.featured-cta{font-size:13px;font-weight:700;padding:12px 22px;background:var(--text);color:var(--surface);border-radius:8px;align-self:flex-start;margin-top:18px;cursor:pointer;}
+.featured-cta:hover{background:var(--accent);}
+.mobile-stage{display:flex;justify-content:center;padding:32px 0;}
+.phone{background:#1A1818;border-radius:38px;padding:9px;width:360px;box-shadow:0 30px 80px rgba(0,0,0,0.18),0 12px 24px rgba(0,0,0,0.1);}
+.phone-screen{background:var(--surface);border-radius:30px;overflow:hidden;height:680px;display:flex;flex-direction:column;}
+.tap{cursor:pointer;}
+.m-announce{background:var(--accent);color:white;text-align:center;padding:8px;font-size:12px;font-weight:700;}
+.m-bar{padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);}
+.m-bar i{font-size:22px;color:var(--text);}
+.m-bar h2{flex:1;text-align:center;font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+.m-bar h2 .dot{color:var(--accent);}
+.m-bar .cart-badge{position:relative;}
+.m-bar .cart-badge::after{content:'2';position:absolute;top:-6px;right:-6px;background:var(--accent);color:white;font-size:10px;padding:2px 5px;border-radius:8px;font-weight:700;}
+.m-search{padding:12px 16px;background:white;border:2px solid var(--accent);margin:12px;border-radius:999px;font-size:13px;color:var(--text-3);display:flex;gap:10px;align-items:center;font-weight:500;}
+.m-search i{font-size:16px;color:var(--text);}
+.drawer-row{padding:15px 18px;font-size:15px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);cursor:pointer;font-weight:500;}
+.drawer-row i.cat-icon{font-size:21px;}
+.drawer-row .chevron{font-size:14px;margin-left:auto;color:var(--text-3);}
+.drawer-row.akce{color:var(--accent-red);font-weight:700;}
+.chip-row{display:flex;gap:6px;padding:12px;overflow-x:auto;border-bottom:1px solid var(--border);}
+.chip-row::-webkit-scrollbar{display:none;}
+.chip{font-size:12px;padding:8px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:18px;white-space:nowrap;cursor:pointer;flex-shrink:0;font-weight:600;color:var(--text-2);}
+.chip.active{background:var(--text);color:var(--surface);border-color:var(--text);}
+.m-hero{margin:12px;border-radius:14px;padding:18px;}
+.m-hero-tag{font-size:10px;text-transform:uppercase;letter-spacing:0.7px;font-weight:700;}
+.m-hero h3{font-size:16px;font-weight:700;margin-top:6px;line-height:1.3;letter-spacing:-0.3px;}
+.m-hero p{font-size:12px;color:var(--text-2);margin-top:4px;}
+.m-grid{flex:1;overflow-y:auto;padding:0 10px 10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;}
+.prod-card{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px;min-height:130px;display:flex;flex-direction:column;cursor:pointer;}
+.prod-img{height:60px;border-radius:8px;margin-bottom:10px;}
+.prod-name{font-size:12px;line-height:1.3;font-weight:700;}
+.prod-price{font-size:12px;color:var(--text-2);margin-top:4px;font-weight:600;}
+.bottom-nav{display:flex;padding:8px 0;border-top:1px solid var(--border);background:var(--surface);}
+.bn-btn{flex:1;text-align:center;font-size:10px;cursor:pointer;padding:4px 0;color:var(--text-2);font-weight:500;}
+.bn-btn.active{color:var(--text);font-weight:700;}
+.bn-btn i{font-size:20px;display:block;margin-bottom:3px;}
+</style>
+</head>
+<body>
+<div class="toggle"><button id="btn-desktop" class="active" onclick="setMode('desktop')"><i class="ti ti-device-desktop"></i> Desktop</button><button id="btn-mobile" onclick="setMode('mobile')"><i class="ti ti-device-mobile"></i> Mobil</button></div>
+<div id="view-desktop"><div class="shop-frame"><div class="announce">${state.announce}<button class="close"><i class="ti ti-x"></i></button></div><div class="topbar"><div class="brand-logo">FitMar<span class="dot">.</span></div><div class="search-pill"><i class="ti ti-search"></i>Hledat produkty</div><div class="contact-info"><div class="phone">${state.contact.phone}</div><div class="hours">${state.contact.hours}</div></div><div class="right-icons"><div class="flag-cz"></div><i class="ti ti-heart"></i><i class="ti ti-user"></i><i class="ti ti-shopping-bag cart-icon"></i></div></div><div class="divider"></div><div class="nav-row" id="nav-row"></div><div class="mega" id="mega"></div></div></div>
+<div id="view-mobile" style="display:none;"><div class="mobile-stage"><div class="phone"><div class="phone-screen" id="phone-screen"></div></div></div></div>
+<script>
+const NAV=${JSON.stringify(state.nav)};
+const MEGA=${JSON.stringify(state.mega)};
+const MOBILE=${JSON.stringify(state.mobile)};
+const CROSS=${JSON.stringify(state.crossSell)};
+const CONTACT=${JSON.stringify(state.contact)};
+const ANNOUNCE=${JSON.stringify(state.announce)};
+function setMode(m){document.getElementById('view-desktop').style.display=m==='desktop'?'block':'none';document.getElementById('view-mobile').style.display=m==='mobile'?'block':'none';document.getElementById('btn-desktop').classList.toggle('active',m==='desktop');document.getElementById('btn-mobile').classList.toggle('active',m==='mobile');}
+const navRow=document.getElementById('nav-row');
+NAV.forEach(item=>{const el=document.createElement('div');el.className='nav-item'+(item.pinned?' pinned':'');el.dataset.id=item.id;el.innerHTML=item.label+(item.isNew?' <span class="badge-new">Nové</span>':'');el.addEventListener('mouseenter',()=>renderMega(item.id));navRow.appendChild(el);});
+function renderMega(id){document.querySelectorAll('.nav-item').forEach(d=>d.classList.toggle('active',d.dataset.id===id));const data=MEGA[id];if(!data)return;const f=data.featured;let html='<div class="mega-grid">';data.cols.forEach(col=>{html+='<div class="mega-col"><h4>'+col.title+'</h4>';col.items.forEach(it=>html+='<div class="mega-row">'+it+'</div>');html+='</div>';});const fStyle='background:var('+f.cssVar+');'+(f.image?'--bg-image:url(\\''+f.image+'\\');':'');const fClass='featured'+(f.image?' has-image':'');html+='<div class="'+fClass+'" style="'+fStyle+'"><div><div class="featured-tag">'+f.tag+'</div><h3>'+f.title+'</h3><p class="featured-sub">'+f.sub+'</p></div><div class="featured-cta">'+f.cta+' →</div></div></div>';document.getElementById('mega').innerHTML=html;}
+renderMega(NAV[0].id);
+let mState={screen:'home',cat:null,prod:null,tab:0};
+const ph=document.getElementById('phone-screen');
+function navM(s,c){mState.screen=s;if(c&&c.cat!==undefined){mState.cat=c.cat;mState.tab=0;}if(c&&c.prod!==undefined)mState.prod=c.prod;if(c&&c.tab!==undefined)mState.tab=c.tab;renderMobile();}
+window.navM=navM;
+function bn(a){return '<div class="bottom-nav"><div class="bn-btn tap '+(a==='home'?'active':'')+'" onclick="navM(\\'home\\')"><i class="ti ti-home"></i>Domů</div><div class="bn-btn tap '+(a==='drawer'?'active':'')+'" onclick="navM(\\'drawer\\')"><i class="ti ti-menu-2"></i>Kategorie</div><div class="bn-btn tap"><i class="ti ti-search"></i>Hledat</div><div class="bn-btn tap"><i class="ti ti-user"></i>Účet</div><div class="bn-btn tap"><i class="ti ti-shopping-bag"></i>Košík</div></div>';}
+function renderMobile(){if(mState.screen==='home')return rH();if(mState.screen==='drawer')return rD();if(mState.screen==='category')return rC();if(mState.screen==='product')return rP();}
+function rH(){const fc=NAV.find(n=>n.isNew)||NAV[0];const fcm=MOBILE[fc.id];const homeCats=NAV.filter(n=>!n.pinned).slice(0,6);const bestId=NAV[0].id;const bestProds=MOBILE[bestId].prods.slice(0,2);ph.innerHTML='<div class="m-announce">'+ANNOUNCE+'</div><div class="m-bar"><i class="ti ti-menu-2 tap" onclick="navM(\\'drawer\\')"></i><h2>FitMar<span class="dot">.</span></h2><i class="ti ti-shopping-bag cart-badge"></i></div><div class="m-search"><i class="ti ti-search"></i>Hledat produkty</div><div style="flex:1;overflow-y:auto;"><div style="margin:0 14px 14px;background:linear-gradient(135deg,var('+fcm.bgVar+') 0%,var(--cat-kremy-bg) 100%);border-radius:16px;padding:22px;min-height:130px;"><div style="font-size:11px;text-transform:uppercase;letter-spacing:0.7px;color:var('+fcm.colorVar+');font-weight:700;">'+fcm.hero.tag+'</div><div style="font-size:20px;font-weight:800;margin-top:6px;line-height:1.2;letter-spacing:-0.4px;">'+fcm.hero.title+'</div><div class="tap" onclick="navM(\\'category\\',{cat:\\''+fc.id+'\\'})" style="display:inline-block;margin-top:14px;background:var(--text);color:var(--surface);font-size:13px;padding:10px 18px;border-radius:8px;font-weight:700;">Prozkoumat →</div></div><div style="padding:0 14px;"><div style="font-size:14px;font-weight:700;margin-bottom:10px;">Kategorie</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">'+homeCats.map(n=>{const c=MOBILE[n.id];return '<div class="tap" onclick="navM(\\'category\\',{cat:\\''+n.id+'\\'})" style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:16px 8px;text-align:center;"><i class="ti '+n.icon+'" style="font-size:22px;color:var('+c.colorVar+');"></i><div style="font-size:11px;margin-top:8px;font-weight:600;">'+n.label+'</div></div>';}).join('')+'</div></div><div style="padding:18px 14px 14px;"><div style="font-size:14px;font-weight:700;margin-bottom:10px;">Bestsellery</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'+bestProds.map((p,i)=>'<div class="prod-card tap" onclick="navM(\\'product\\',{cat:\\''+bestId+'\\',prod:'+i+'})"><div class="prod-img" style="background:var('+(i===0?'--cat-best-bg':'--cat-kremy-bg')+');"></div><div class="prod-name">'+p.name+'</div><div class="prod-price">'+p.price+'</div></div>').join('')+'</div></div></div>'+bn('home');}
+function rD(){const r=NAV.filter(n=>!n.pinned);const p=NAV.filter(n=>n.pinned);ph.innerHTML='<div class="m-announce">'+ANNOUNCE+'</div><div class="m-bar"><h2 style="text-align:left;flex:none;font-size:18px;">Menu</h2><i class="ti ti-x tap" style="margin-left:auto;" onclick="navM(\\'home\\')"></i></div><div class="m-search"><i class="ti ti-search"></i>Hledat produkty</div><div style="flex:1;overflow-y:auto;">'+r.map(n=>{const c=MOBILE[n.id];return '<div class="drawer-row tap" onclick="navM(\\'category\\',{cat:\\''+n.id+'\\'})"><i class="ti '+n.icon+' cat-icon" style="color:var('+c.colorVar+');"></i>'+n.label+(n.isNew?'<span class="badge-new">Nové</span>':'')+'<i class="ti ti-chevron-right chevron"></i></div>';}).join('')+p.map(n=>'<div class="drawer-row akce tap" onclick="navM(\\'category\\',{cat:\\''+n.id+'\\'})"><i class="ti '+n.icon+' cat-icon"></i>'+n.label+'<i class="ti ti-chevron-right chevron"></i></div>').join('')+'<div style="padding:18px;font-size:12px;color:var(--text-3);line-height:1.7;font-weight:500;">'+CONTACT.phone+'<br>'+CONTACT.hours+'</div></div>'+bn('drawer');}
+function rC(){const c=MOBILE[mState.cat];const ni=NAV.find(n=>n.id===mState.cat);ph.innerHTML='<div class="m-bar"><i class="ti ti-arrow-left tap" onclick="navM(\\'drawer\\')"></i><h2 style="display:flex;align-items:center;gap:8px;justify-content:center;font-size:16px;"><i class="ti '+ni.icon+'" style="font-size:18px;color:var('+c.colorVar+');"></i>'+c.label+'</h2><i class="ti ti-search"></i></div><div class="chip-row">'+c.tabs.map((t,i)=>'<span class="chip '+(i===mState.tab?'active':'')+' tap" onclick="navM(\\'category\\',{cat:\\''+mState.cat+'\\',tab:'+i+'})">'+t+'</span>').join('')+'</div><div class="m-hero" style="background:var('+c.bgVar+');"><div class="m-hero-tag" style="color:var('+c.colorVar+');">'+c.hero.tag+'</div><h3>'+c.hero.title+'</h3><p>'+c.hero.sub+'</p></div><div class="m-grid">'+c.prods.map((p,i)=>'<div class="prod-card tap" onclick="navM(\\'product\\',{cat:\\''+mState.cat+'\\',prod:'+i+'})"><div class="prod-img" style="background:var('+c.bgVar+');"></div><div class="prod-name">'+p.name+'</div><div class="prod-price">'+p.price+'</div></div>').join('')+'</div>'+bn('drawer');}
+function rP(){const c=MOBILE[mState.cat];const ni=NAV.find(n=>n.id===mState.cat);const p=c.prods[mState.prod]||c.prods[0];const cs=CROSS[mState.cat];const csc=MOBILE[cs.from];const csp=csc.prods[Math.min(cs.idx,csc.prods.length-1)];ph.innerHTML='<div class="m-bar"><i class="ti ti-arrow-left tap" onclick="navM(\\'category\\',{cat:\\''+mState.cat+'\\'})"></i><h2 style="font-size:14px;">Detail produktu</h2><i class="ti ti-heart"></i></div><div style="flex:1;overflow-y:auto;"><div style="height:220px;display:flex;align-items:center;justify-content:center;background:var('+c.bgVar+');"><i class="ti '+ni.icon+'" style="font-size:76px;opacity:0.5;color:var('+c.colorVar+');"></i></div><div style="padding:18px 16px;"><div style="font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">'+c.label+'</div><div style="font-size:19px;font-weight:700;margin-top:5px;line-height:1.25;letter-spacing:-0.3px;">'+p.name+'</div><div style="font-size:22px;font-weight:800;margin-top:12px;color:var(--accent);">'+p.price+'</div><p style="font-size:13px;line-height:1.55;color:var(--text-2);margin-top:14px;">Kvalitní český produkt vyrobený s důrazem na čisté složení a poctivé suroviny.</p><div class="tap" style="margin-top:18px;background:var(--text);color:var(--surface);padding:14px;border-radius:10px;text-align:center;font-size:14px;font-weight:700;"><i class="ti ti-shopping-bag-plus" style="vertical-align:-2px;margin-right:6px;"></i>Přidat do košíku</div></div><div style="margin:0 16px 16px;padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;"><div style="font-size:10px;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-3);font-weight:700;margin-bottom:10px;">'+cs.label+'</div><div style="display:flex;gap:12px;align-items:center;"><div style="width:54px;height:54px;background:var(--surface);border-radius:10px;flex-shrink:0;border:1px solid var(--border);"></div><div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:700;">'+csp.name+'</div><div style="font-size:12px;color:var(--text-2);margin-top:2px;font-weight:600;">'+csp.price+(cs.discount?' <span style="color:var(--cat-kremy);font-weight:700;">'+cs.discount+'</span>':'')+'</div></div><i class="ti ti-plus" style="font-size:22px;color:var(--text-2);"></i></div></div></div>'+bn('drawer');}
+renderMobile();
+<\/script>
+</body>
+</html>`;
+}
+
+loadState();
+applyColors();
+document.body.classList.add('edit-mode');
+renderAll();
+</script>
+
+</body>
+</html>
